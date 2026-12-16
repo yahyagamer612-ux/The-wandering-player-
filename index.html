@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>المغرب المفتوح 3D - أونلاين واقعي</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <!-- شاشة اللوبي -->
+  <div id="lobby-screen">
+    <div class="lobby-top">
+      <div class="hud-box">
+        <strong>🏟️ اللوبي 3D</strong>
+        <span>|</span>
+        <span class="coin-badge">🪙 <span id="lobby-coins">200</span> Coin</span>
+        <span>|</span>
+        <span id="lobby-summary">سيارة: سيدان أوروبية | شخصية: رحّالة المغرب | سلاح: بدون سلاح</span>
+      </div>
+      <div class="lobby-tabs">
+        <button class="tab-btn active" id="tab-cars" onclick="window.gameAPI.switchLobbyTab('cars')">🚗 السيارات</button>
+        <button class="tab-btn" id="tab-chars" onclick="window.gameAPI.switchLobbyTab('chars')">🧍 الشخصيات</button>
+        <button class="tab-btn" id="tab-weapons" onclick="window.gameAPI.switchLobbyTab('weapons')">🔫 الأسلحة</button>
+        <button class="tab-btn" onclick="window.gameAPI.openModal('graphics-modal')">🎨 الجرافيكس</button>
+      </div>
+    </div>
+
+    <div class="lobby-panel" id="lobby-panel"></div>
+
+    <div class="play-bar">
+      <button class="top-btn" onclick="window.gameAPI.cycleCarColor()">🎨 طلاء السيارة</button>
+      <button class="play-btn" onclick="window.gameAPI.enterOpenWorld()">🚀 دخول العالم المفتوح (أونلاين)</button>
+    </div>
+  </div>
+
+  <!-- واجهة اللعب داخل العالم -->
+  <div id="hud-layer">
+    <div id="top-bar">
+      <div class="hud-box">
+        <span class="online-dot" id="online-dot" title="حالة الاتصال بالسيرفر"></span>
+        <span class="city-badge" id="hud-city">عين عودة</span>
+        <span>|</span>
+        <span class="coin-badge">🪙 <span id="hud-coins">200</span></span>
+        <span>|</span>
+        <span id="hud-mode">🚗 راكب</span>
+        <span>|</span>
+        <span id="hud-weapon">🔫 بدون سلاح</span>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap; pointer-events:auto;">
+        <button class="top-btn" onclick="window.gameAPI.returnToLobby()">🏟️ اللوبي</button>
+        <button class="top-btn" onclick="window.gameAPI.openModal('cities-modal')">🗺️ المدن</button>
+        <button class="top-btn" onclick="window.gameAPI.openModal('garage-modal')">🔧 الكراج</button>
+        <button class="top-btn" onclick="window.gameAPI.openModal('chat-modal')">💬 دردشة</button>
+        <button class="top-btn" onclick="window.gameAPI.openModal('graphics-modal')">🎨 <span id="hud-gfx">عادي</span></button>
+      </div>
+    </div>
+
+    <div id="mission-banner">تجول في المدينة، تحدث مع الشخصيات (NPC) للحصول على وظيفة، أو ابدأ توصيل البضائع!</div>
+
+    <div id="touch-controls">
+      <div class="pad-group">
+        <button class="ctrl-btn" id="btn-left">◀</button>
+        <button class="ctrl-btn" id="btn-right">▶</button>
+      </div>
+
+      <div class="action-stack">
+        <button class="action-btn green" onclick="window.gameAPI.toggleEnterExitCar()">🚶/🚗 نزول / صعود</button>
+        <button class="action-btn sky" onclick="window.gameAPI.talkToNearestNPC()">💬 تحدث مع NPC</button>
+        <button class="action-btn red" onclick="window.gameAPI.fireWeapon()">💥 إطلاق نار</button>
+        <button class="action-btn gold" onclick="window.gameAPI.startCargoMission()">📦 مهمة توصيل</button>
+      </div>
+
+      <div class="pad-group">
+        <button class="ctrl-btn" id="btn-brake">▼</button>
+        <button class="ctrl-btn" id="btn-gas">▲</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الجرافيكس -->
+  <div class="modal" id="graphics-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>إعدادات الجرافيكس (6 مستويات)</span>
+        <button class="top-btn" onclick="window.gameAPI.closeModal('graphics-modal')">✕</button>
+      </div>
+      <div class="option-grid" id="graphics-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة المدن -->
+  <div class="modal" id="cities-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>مدن المغرب</span>
+        <button class="top-btn" onclick="window.gameAPI.closeModal('cities-modal')">✕</button>
+      </div>
+      <div class="option-grid" id="cities-list"></div>
+    </div>
+  </div>
+
+  <!-- نافذة الكراج والعمل -->
+  <div class="modal" id="garage-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>الكراج والعمل اليومي</span>
+        <button class="top-btn" onclick="window.gameAPI.closeModal('garage-modal')">✕</button>
+      </div>
+      <p style="font-size:12px; margin-top:0;">الوظيفة الحالية: <strong id="current-job-label">عمل حر</strong></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="opt-btn" onclick="window.gameAPI.workCurrentJob()">
+          💼 تنفيذ وردية عمل (+55 Coin)
+          <small>العمل في وظيفتك الحالية داخل المدينة</small>
+        </button>
+        <button class="opt-btn" onclick="window.gameAPI.upgradeCarTuning()">
+          ⚡ تطوير تيربو السيارة (+6 سرعة)
+          <small id="tuning-cost-label">التكلفة: 60 Coin</small>
+        </button>
+        <button class="opt-btn" onclick="window.gameAPI.cycleCarColor()">
+          🎨 تغيير طلاء السيارة المعدني
+          <small>مجاني وفوري</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة الحوار والتوظيف مع NPC -->
+  <div class="modal" id="npc-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span id="npc-modal-title">💬 محادثة NPC</span>
+        <button class="top-btn" onclick="window.gameAPI.closeModal('npc-modal')">✕</button>
+      </div>
+      <div id="npc-chat-log" class="chat-box"></div>
+      <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;">
+        <button class="top-btn" onclick="window.gameAPI.sendNPCQuickPrompt('وظفني عندك في عمل')">💼 اطلب وظيفة</button>
+        <button class="top-btn" onclick="window.gameAPI.sendNPCQuickPrompt('كيف أجمع Coins بسرعة؟')">🪙 اسأل عن الربح</button>
+        <button class="top-btn" onclick="window.gameAPI.sendNPCQuickPrompt('أخبرني عن هذه المدينة')">🏙️ اسأل عن المدينة</button>
+      </div>
+      <div class="chat-row">
+        <input id="npc-input" class="chat-input" type="text" placeholder="اكتب رسالتك للشخصية..." />
+        <button class="item-btn equip" onclick="window.gameAPI.sendNPCInput()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة دردشة الأونلاين بين اللاعبين -->
+  <div class="modal" id="chat-modal">
+    <div class="modal-card">
+      <div class="modal-title">
+        <span>💬 دردشة اللاعبين في المدينة</span>
+        <button class="top-btn" onclick="window.gameAPI.closeModal('chat-modal')">✕</button>
+      </div>
+      <div id="world-chat-log" class="chat-box"></div>
+      <div class="chat-row">
+        <input id="world-chat-input" class="chat-input" type="text" placeholder="اكتب رسالة للاعبين المتصلين..." />
+        <button class="item-btn equip" onclick="window.gameAPI.sendWorldChat()">إرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
